@@ -1,8 +1,12 @@
+import os
 import runpy
 import sys
 import threading
 import traceback
 from pathlib import Path
+
+if sys.platform.startswith("linux"):
+    os.environ.setdefault("QT_XCB_GL_INTEGRATION", "none")
 
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication
