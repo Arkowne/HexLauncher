@@ -1,0 +1,17 @@
+[project]
+name = "hexlauncher"
+version = "0.1.0"
+description = "A simple Minecraft launcher for Modrinth modpacks (.mrpack)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["minecraft-launcher-lib>=8.0", "PySide6-Essentials>=6.7", "requests>=2.31"]
+
+[project.scripts]
+hexlauncher = "hexlauncher.__main__:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

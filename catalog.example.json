@@ -1,0 +1,16 @@
+{
+  "packs": [
+    {
+      "id": "fabulously-optimized",
+      "name": "Fabulously Optimized",
+      "description": "Better performance and graphics.",
+      "modrinth": "fabulously-optimized"
+    },
+    {
+      "id": "my-pack",
+      "name": "My Pack",
+      "description": "Hosted on my own server.",
+      "url": "https://example.com/my-pack.mrpack"
+    }
+  ]
+}
