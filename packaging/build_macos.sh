@@ -33,7 +33,11 @@ if [ ! -d "$APP" ]; then
   exit 1
 fi
 
-codesign --force --deep --sign - "$APP"
+PLIST="$APP/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Delete :NSMicrophoneUsageDescription" "$PLIST" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string HexLauncher utilise le microphone pour le chat vocal en jeu." "$PLIST"
+
+codesign --force --deep --sign - --entitlements packaging/entitlements.plist "$APP"
 codesign --verify --verbose "$APP"
 
 rm -rf dmg
