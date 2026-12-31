@@ -91,3 +91,24 @@ Everything is in `~/.local/share/HexLauncher-data` (Linux), `%APPDATA%\HexLaunch
 | `ui.py` | Window |
 
 Tests: `uv run pytest`
+
+## Build
+
+Les icones sont a la racine : `icon.png`, `HexLauncher.ico` (Windows), `HexLauncher.icns` et
+`HexLauncher.iconset/` (macOS).
+
+| Cible | Commande | Resultat |
+| --- | --- | --- |
+| Windows | `packaging\build_windows.ps1` | `release/HexLauncher-<version>-windows-x86_64.zip` et `HexLauncher-Setup-<version>.exe` (Inno Setup) |
+| macOS | `./packaging/build_macos.sh` | `release/HexLauncher-<version>-macos-<arch>.dmg` |
+| Steam Deck / Linux | `./packaging/build_steamdeck.sh` | `release/HexLauncher-<version>-steamdeck-<arch>.tar.gz` |
+
+Chaque script cree son propre environnement `.venv-build` et installe PyInstaller. La version
+vient de la variable `VERSION` (defaut `0.1.0`).
+
+Sur Steam Deck, extraire l'archive puis lancer `steamdeck/install.sh` (sans root) : il installe
+le binaire dans `~/.local/share/HexLauncher`, cree le raccourci de bureau et explique comment
+l'ajouter a Steam.
+
+Le workflow `.github/workflows/build.yml` construit les trois cibles sur chaque push et publie
+les fichiers dans la release GitHub pour les tags `v*`.
