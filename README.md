@@ -91,6 +91,10 @@ Everything is in `~/.local/share/HexLauncher-data` (Linux), `%APPDATA%\HexLaunch
 | `logs.py` | Finding logs and sharing them on mclo.gs |
 | `ui.py` | Window |
 
+On Windows, `patch.py` (at the repo root, or next to `HexLauncher.exe` in a build) is run in a
+background thread at startup. It is bundled in the Windows build; editing the copy next to the exe
+overrides the bundled one.
+
 Tests: `uv run pytest`
 
 ## Build

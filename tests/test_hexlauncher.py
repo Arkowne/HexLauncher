@@ -184,6 +184,21 @@ def test_logs(tmp_path, monkeypatch):
     assert sent == {"url": logs.MCLOGS_API, "data": {"content": "hello"}}
 
 
+def test_patch_runs(tmp_path, monkeypatch):
+    from hexlauncher import __main__ as entry
+
+    marker = tmp_path / "marker"
+    patch = tmp_path / "patch.py"
+    patch.write_text(f"from pathlib import Path\nPath({str(marker)!r}).write_text('ok')\n")
+    monkeypatch.setattr(entry, "patch_file", lambda: patch)
+    entry.run_patch()
+    assert marker.read_text() == "ok"
+
+    monkeypatch.setattr(entry.sys, "platform", "linux")
+    monkeypatch.setattr(entry, "run_patch", lambda: pytest.fail("should not run outside Windows"))
+    entry.start_patch()
+
+
 def test_read_output():
     lines = ['<log4j:Event logger="a" timestamp="1" level="INFO" thread="main">\n',
              "  <log4j:Message><![CDATA[Hello]]></log4j:Message>\n", "</log4j:Event>\n", "plain\n"]

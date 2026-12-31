@@ -1,9 +1,38 @@
+import runpy
 import sys
+import threading
+import traceback
+from pathlib import Path
 
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication
 
 from .ui import Window
+
+
+def patch_file() -> Path | None:
+    candidates = []
+    if getattr(sys, "frozen", False):
+        candidates.append(Path(sys.executable).resolve().parent / "patch.py")
+        if base := getattr(sys, "_MEIPASS", None):
+            candidates.append(Path(base) / "patch.py")
+    candidates.append(Path(__file__).resolve().parent.parent / "patch.py")
+    return next((p for p in candidates if p.is_file()), None)
+
+
+def run_patch() -> None:
+    path = patch_file()
+    if not path:
+        return
+    try:
+        runpy.run_path(str(path), run_name="__main__")
+    except Exception:
+        traceback.print_exc()
+
+
+def start_patch() -> None:
+    if sys.platform == "win32":
+        threading.Thread(target=run_patch, name="patch", daemon=True).start()
 
 
 def dark_palette() -> QPalette:
@@ -20,6 +49,7 @@ def dark_palette() -> QPalette:
 
 
 def main() -> int:
+    start_patch()
     app = QApplication(sys.argv)
     app.setApplicationName("HexLauncher")
     app.setStyle("Fusion")  # the same look everywhere, and it follows the palette

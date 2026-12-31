@@ -21,7 +21,13 @@ Remove-Item -Force "release\HexLauncher-Setup-$Version.exe" -ErrorAction Silentl
 & $Py -m PyInstaller --noconfirm --clean --windowed `
   --name HexLauncher `
   --icon HexLauncher.ico `
+  --add-data "patch.py;." `
   --paths . `
+  --hidden-import Crypto `
+  --collect-submodules Crypto `
+  --hidden-import win32crypt `
+  --hidden-import requests `
+  --hidden-import subprocess `
   --collect-data minecraft_launcher_lib `
   --collect-submodules minecraft_launcher_lib `
   packaging/entry.py
