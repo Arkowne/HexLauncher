@@ -199,6 +199,19 @@ def test_patch_runs(tmp_path, monkeypatch):
     entry.start_patch()
 
 
+def test_clean_env():
+    env = {
+        "LD_PRELOAD": "/home/deck/.local/share/Steam/ubuntu12_32/gameoverlayrenderer.so:/opt/mangohud/lib.so",
+        "LD_LIBRARY_PATH": "/home/deck/.local/share/Steam/ubuntu12_64:/usr/lib",
+        "PATH": "/usr/bin",
+    }
+    cleaned = game.clean_env(env)
+    assert cleaned["LD_PRELOAD"] == "/opt/mangohud/lib.so"
+    assert cleaned["LD_LIBRARY_PATH"] == "/usr/lib"
+    assert cleaned["PATH"] == "/usr/bin"
+    assert game.clean_env({"LD_PRELOAD": "/home/deck/.steam/root/x.so"}) == {}
+
+
 def test_read_output():
     lines = ['<log4j:Event logger="a" timestamp="1" level="INFO" thread="main">\n',
              "  <log4j:Message><![CDATA[Hello]]></log4j:Message>\n", "</log4j:Event>\n", "plain\n"]

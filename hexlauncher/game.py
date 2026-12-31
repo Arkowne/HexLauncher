@@ -1,4 +1,5 @@
 """Starting Minecraft and reading its output."""
+import os
 import re
 import subprocess
 import sys
@@ -7,6 +8,29 @@ from minecraft_launcher_lib.command import get_minecraft_command
 
 from . import __version__, packs
 from .config import MINECRAFT
+
+
+def _steam_path(path: str) -> bool:
+    path = path.lower()
+    return ("gameoverlayrenderer" in path or "/steam/" in path or "/.steam/" in path
+            or "steamlinuxruntime" in path or "steam-runtime" in path or "ubuntu12_" in path)
+
+
+def clean_env(env: dict | None = None) -> dict:
+    """Drop Steam's runtime libraries and overlay from the game's environment.
+
+    In Steam Deck Game Mode they make GLFW/GLX fail with "No GLXFBConfigs returned"."""
+    env = dict(os.environ if env is None else env)
+    for key in ("LD_PRELOAD", "LD_LIBRARY_PATH"):
+        value = env.get(key)
+        if not value:
+            continue
+        kept = [p for p in value.split(":") if p and not _steam_path(p)]
+        if kept:
+            env[key] = ":".join(kept)
+        else:
+            env.pop(key, None)
+    return env
 
 
 def start(pack_id: str, account: dict, memory_gb: int) -> subprocess.Popen:
@@ -26,6 +50,7 @@ def start(pack_id: str, account: dict, memory_gb: int) -> subprocess.Popen:
     return subprocess.Popen(
         command, cwd=folder, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         text=True, encoding="utf-8", errors="replace", start_new_session=True,
+        env=clean_env() if sys.platform.startswith("linux") else None,
         creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0)
 
 
