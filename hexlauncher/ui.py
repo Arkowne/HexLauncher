@@ -8,11 +8,11 @@ import requests
 from PySide6.QtCore import QObject, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QFontDatabase
 from PySide6.QtWidgets import (
-    QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QInputDialog,
-    QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
-    QSpinBox, QVBoxLayout, QWidget)
+    QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout,
+    QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox, QPlainTextEdit, QProgressBar,
+    QPushButton, QSpinBox, QVBoxLayout, QWidget)
 
-from . import accounts, game, packs
+from . import accounts, game, logs, packs
 from .config import SETTINGS, load_settings, write_json
 
 
@@ -57,6 +57,11 @@ class Window(QWidget):
         self.settings_button = QPushButton("Settings", clicked=self.edit_settings)
         self.console_check = QCheckBox("Show console", checked=self.settings["show_console"])
         self.console_check.toggled.connect(self.toggle_console)
+        self.logs_button = QPushButton("Logs")
+        logs_menu = QMenu(self.logs_button)
+        logs_menu.addAction("Share latest.log (mclo.gs)", lambda: self.share_log("latest"))
+        logs_menu.addAction("Share crash report (mclo.gs)", lambda: self.share_log("crash"))
+        self.logs_button.setMenu(logs_menu)
         self.play_button = QPushButton("Play", clicked=self.play_or_stop)
 
         self.console = QPlainTextEdit(readOnly=True, maximumBlockCount=5000)
@@ -75,7 +80,7 @@ class Window(QWidget):
                              self.remove_button))
         layout.addWidget(self.pack_list, 1)
         layout.addLayout(row(self.install_button, self.folder_button, self.refresh_button, self.settings_button,
-                             None, self.console_check, self.play_button))
+                             None, self.logs_button, self.console_check, self.play_button))
         layout.addWidget(self.console, 1)
         layout.addWidget(self.status)
         layout.addWidget(self.bar)
@@ -253,6 +258,7 @@ class Window(QWidget):
         self.remove_button.setEnabled(idle and has_account)
         self.install_button.setEnabled(idle and count > 0)
         self.folder_button.setEnabled(count == 1 and packs.instance_dir(self.selected()[0]["id"]).is_dir())
+        self.logs_button.setEnabled(idle and count == 1 and packs.installed(self.selected()[0]["id"]) is not None)
         self.play_button.setText("Stop" if self.process else "Play")
         self.play_button.setEnabled(bool(self.process) or (idle and count == 1 and has_account))
 
@@ -271,6 +277,34 @@ class Window(QWidget):
     def open_folder(self):
         folder = packs.instance_dir(self.selected()[0]["id"])
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
+
+    def share_log(self, kind):
+        pack = self.selected()[0]
+        folder = packs.instance_dir(pack["id"])
+        if kind == "crash":
+            path = logs.latest_crash_report(folder)
+            if not path:
+                self.error(f"No crash report found for {pack['name']}.")
+                return
+        else:
+            path = logs.latest_log(folder)
+            if not path.is_file():
+                self.error(f"No latest.log found for {pack['name']}. Play it once first.")
+                return
+        name = path.name
+
+        def task(report):
+            report(f"Sharing {name} on mclo.gs")
+            return logs.upload(path.read_text("utf-8", errors="replace"))
+
+        def done(url):
+            QApplication.clipboard().setText(url)
+            box = QMessageBox(QMessageBox.Icon.Information, "mclo.gs",
+                              f"{name} shared, link copied to clipboard:\n\n{url}", parent=self)
+            box.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            box.open()
+
+        self.run(task, done)
 
     # --- Playing --------------------------------------------------------------------
 

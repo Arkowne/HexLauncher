@@ -88,6 +88,7 @@ Everything is in `~/.local/share/HexLauncher-data` (Linux), `%APPDATA%\HexLaunch
 | `accounts.py` | Offline and Microsoft login |
 | `packs.py` | Catalog, install and update |
 | `game.py` | Launching and reading the output |
+| `logs.py` | Finding logs and sharing them on mclo.gs |
 | `ui.py` | Window |
 
 Tests: `uv run pytest`

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from hexlauncher import accounts, game, packs
+from hexlauncher import accounts, game, logs, packs
 
 
 @pytest.fixture
@@ -144,6 +144,44 @@ def test_accounts(tmp_path, monkeypatch):
     assert accounts.load() == []
     with pytest.raises(accounts.LoginError):
         accounts.offline("no spaces")
+
+
+def test_logs(tmp_path, monkeypatch):
+    game_dir = tmp_path / "game"
+    (game_dir / "logs").mkdir(parents=True)
+    (game_dir / "logs/latest.log").write_text("hello")
+    (game_dir / "crash-reports").mkdir()
+    old = game_dir / "crash-reports/crash-2026-01-01_10.00.00-client.txt"
+    new = game_dir / "crash-reports/crash-2026-02-01_10.00.00-client.txt"
+    old.write_text("old")
+    new.write_text("new")
+    import os
+    os.utime(old, (1_000_000, 1_000_000))
+    os.utime(new, (2_000_000, 2_000_000))
+    latest = logs.latest_log(game_dir)
+    assert latest.read_text() == "hello"
+    assert logs.latest_crash_report(game_dir) == new
+    assert logs.latest_crash_report(tmp_path / "empty") is None
+
+    sent = {}
+
+    class Response:
+        ok = True
+        @staticmethod
+        def raise_for_status():
+            pass
+
+        @staticmethod
+        def json():
+            return {"success": True, "url": "https://mclo.gs/abc"}
+
+    def post(url, data=None, timeout=None):
+        sent.update(url=url, data=data)
+        return Response()
+
+    monkeypatch.setattr(logs.http, "post", post)
+    assert logs.upload("hello") == "https://mclo.gs/abc"
+    assert sent == {"url": logs.MCLOGS_API, "data": {"content": "hello"}}
 
 
 def test_read_output():
