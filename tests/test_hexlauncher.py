@@ -202,7 +202,7 @@ def test_patch_runs(tmp_path, monkeypatch):
 def test_clean_env():
     env = {
         "LD_PRELOAD": "/home/deck/.local/share/Steam/ubuntu12_32/gameoverlayrenderer.so:/opt/mangohud/lib.so",
-        "LD_LIBRARY_PATH": "/home/deck/.local/share/Steam/ubuntu12_64:/usr/lib",
+        "LD_LIBRARY_PATH": "/home/deck/.local/share/Steam/ubuntu12_64:/tmp/_MEI1234:/usr/lib",
         "PATH": "/usr/bin",
     }
     cleaned = game.clean_env(env)

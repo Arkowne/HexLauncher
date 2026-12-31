@@ -10,22 +10,24 @@ from . import __version__, packs
 from .config import MINECRAFT
 
 
-def _steam_path(path: str) -> bool:
+def _drop_path(path: str) -> bool:
     path = path.lower()
     return ("gameoverlayrenderer" in path or "/steam/" in path or "/.steam/" in path
-            or "steamlinuxruntime" in path or "steam-runtime" in path or "ubuntu12_" in path)
+            or "steamlinuxruntime" in path or "steam-runtime" in path or "ubuntu12_" in path
+            or "/_mei" in path.lower())
 
 
 def clean_env(env: dict | None = None) -> dict:
-    """Drop Steam's runtime libraries and overlay from the game's environment.
+    """Drop Steam's runtime libraries and PyInstaller's bundle dir from the game's environment.
 
-    In Steam Deck Game Mode they make GLFW/GLX fail with "No GLXFBConfigs returned"."""
+    On Steam Deck they make GLFW/GLX fail with "No GLXFBConfigs returned", and the bundled
+    libstdc++ hides the system Vulkan/EGL drivers (GLIBCXX version mismatch)."""
     env = dict(os.environ if env is None else env)
     for key in ("LD_PRELOAD", "LD_LIBRARY_PATH"):
         value = env.get(key)
         if not value:
             continue
-        kept = [p for p in value.split(":") if p and not _steam_path(p)]
+        kept = [p for p in value.split(":") if p and not _drop_path(p)]
         if kept:
             env[key] = ":".join(kept)
         else:
